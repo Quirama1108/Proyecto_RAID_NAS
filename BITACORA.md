@@ -157,6 +157,9 @@ Cada uno cambia **una sola variable**:
 - **Samba** (`scripts/06_samba.ps1`, 1 GiB × 5): bajada 11,26 ± 0,11 MiB/s, subida 10,9 ± 1,2 MiB/s = 94 % de un enlace de 100 Mb/s. El cable casero del PC negocia 100 Mb/s; por Wi-Fi fue peor (2,8/4,5 MiB/s). Trampa: con Wi-Fi y cable a la vez, la sesión SMB quedó pegada al Wi-Fi.
 - **Demo preparada** (`scripts/07_demo.sh`): quirk USB persistente en `/etc/modprobe.d/` (y en initramfs), RAID 5 en `mdadm.conf` y `fstab` (`nofail`), recurso Samba `[raid5]` con archivos de muestra y `sha256.txt`. Trampa: `systemctl reload smbd` no bastó; hizo falta `smbcontrol all reload-config`.
 - Repositorio publicado en GitHub (público).
+- **Prueba de reinicio del NAS** ✅: tras reiniciar volvieron solos el RAID 5 (`[UUU]`), el montaje en `/srv/raid5`, el quirk USB (`usb-storage`, no UAS) y Samba; SHA-256 4/4. El disco USB cambió de nombre (`sdd` → `sde`): sin efecto, todo usa `/dev/disk/by-id`.
+- **Demo desde la universidad** (otro portátil Windows; el NAS se queda en casa): acceso por Tailscale (`100.75.28.105`). Se activó **Tailscale SSH** (`tailscale set --ssh`, lo ejecutó el usuario) para entrar sin copiar claves; el acceso por la red local sigue solo con clave. Guía paso a paso en `Guia_demo_universidad.docx`.
+- Pendiente: ensayar desde el portátil con datos del celular y grabar un video de respaldo (plan B).
 
 ### 2026-11-29
 - Debian 13 se instaló en **todo el disco de 4 TB** (EFI + ext4 `/` + swap), no en los 100 GB libres. La partición NTFS se perdió, pero **el respaldo está en `S:\Respaldo_D_4TB`**.
