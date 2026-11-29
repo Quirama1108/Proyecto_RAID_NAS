@@ -1,0 +1,30 @@
+/dev/md0:
+           Version : 1.2
+     Creation Time : Sun Nov 29 11:01:22 2026
+        Raid Level : raid5
+        Array Size : 83818496 (79.94 GiB 85.83 GB)
+     Used Dev Size : 41909248 (39.97 GiB 42.92 GB)
+      Raid Devices : 3
+     Total Devices : 2
+       Persistence : Superblock is persistent
+
+       Update Time : Sun Nov 29 11:37:03 2026
+             State : clean, degraded 
+    Active Devices : 2
+   Working Devices : 2
+    Failed Devices : 0
+     Spare Devices : 0
+
+            Layout : left-symmetric
+        Chunk Size : 512K
+
+Consistency Policy : resync
+
+              Name : nas:0  (local to host nas)
+              UUID : 341d40fc:51b557c2:69228051:90b4ad1a
+            Events : 22
+
+    Number   Major   Minor   RaidDevice State
+       -       0        0        0      removed
+       1       8       33        1      active sync   /dev/sdc1
+       3       8       49        2      active sync   /dev/sdd1

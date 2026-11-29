@@ -1,0 +1,125 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage{graphicx,booktabs,url,amsmath}
+\graphicspath{{../figuras/}}
+
+\begin{document}
+
+\title{Implementación y evaluación del rendimiento de RAID por software en Linux con hardware reutilizado}
+
+\author{\IEEEauthorblockN{Sebastián Castañeda Quirama}
+\IEEEauthorblockA{Sistemas Operativos, Facultad de Ingeniería\\Universidad de Antioquia, Medellín, Colombia}}
+
+\maketitle
+
+\begin{abstract}
+Se implementó un servidor NAS sobre Debian~13 en un equipo de escritorio reutilizado y se evaluaron arreglos RAID~0, RAID~1 y RAID~5 creados con \texttt{mdadm}, frente a un disco individual, usando tres discos de portátil reciclados y heterogéneos. Con un protocolo \texttt{fio} de E/S directa, diez repeticiones por condición en orden aleatorio y pruebas de hipótesis con corrección por comparaciones múltiples, se midieron el ancho de banda secuencial, las IOPS aleatorias, la latencia p95 y el uso de CPU, además del comportamiento ante una falla simulada y el tiempo de reconstrucción. RAID~0 duplicó el ancho de banda secuencial del disco base (+98~\% en lectura, +100~\% en escritura) y las IOPS aleatorias; RAID~1 igualó en escritura a su miembro más lento; RAID~5 alcanzó $\approx$103~MiB/s secuenciales, pero perdió un 21~\% de IOPS en escritura aleatoria, y un 42~\% en modo degradado. En ambos arreglos redundantes se conservó la integridad de los datos durante la falla y tras la reconstrucción (664~s y 847~s para 40~GiB). En arreglos heterogéneos el rendimiento secuencial se explicó como el número de discos de datos por la velocidad del miembro más lento.
+\end{abstract}
+
+\begin{IEEEkeywords}
+RAID, mdadm, Linux, fio, NAS, rendimiento de E/S, diseño experimental
+\end{IEEEkeywords}
+
+\section{Introducción}
+Es frecuente que equipos y discos queden fuera de uso aunque todavía puedan prestar servicios de almacenamiento. RAID por software permite combinarlos en un solo dispositivo lógico, pero implica compromisos entre capacidad, rendimiento y tolerancia a fallos, que además dependen de la interfaz, del estado de las unidades y del procesador~\cite{patterson1988}. Este trabajo es un proyecto de \emph{pruebas de rendimiento}: busca responder, con datos reproducibles y certeza estadística, \emph{cómo varían el rendimiento de E/S y la tolerancia a fallos de RAID~0, 1 y 5 implementados con mdadm frente a un disco individual} cuando el hardware es reciclado y heterogéneo. Como componente aplicado, el equipo funciona como NAS administrado por SSH y compartido mediante Samba. Se midieron nueve configuraciones con \texttt{fio} (diez repeticiones de cuatro cargas cada una), se contrastaron con pruebas paramétricas y no paramétricas con corrección de Holm, y se simuló la falla de un disco en RAID~1 y RAID~5. Los resultados muestran que, en discos heterogéneos, el miembro más lento fija el ancho de banda secuencial de los arreglos con franjas, que RAID~5 pierde un 21~\% de IOPS en escrituras aleatorias pequeñas y que ambos arreglos redundantes conservaron íntegros los datos.
+
+\section{Marco teórico}
+\subsection{Niveles RAID}
+RAID~0 distribuye bloques (\emph{chunks}) entre $n$ discos: la capacidad es $n\cdot\min(C_i)$ y el ancho de banda secuencial ideal escala con $n$, pero la falla de cualquier miembro destruye el arreglo. RAID~1 replica los datos: la capacidad es $\min(C_i)$, tolera $n-1$ fallas y cada escritura se hace en todos los miembros. RAID~5 reparte datos y paridad XOR rotativa en $n\ge3$ discos: la capacidad es $(n-1)\min(C_i)$, tolera una falla y las escrituras parciales de franja requieren un ciclo de lectura-modificación-escritura (penalización de escritura)~\cite{patterson1988,chen1994}.
+\subsection{RAID por software en Linux}
+El subsistema \emph{md} del kernel implementa RAID como un dispositivo de bloques virtual; \texttt{mdadm} lo crea, monitorea y repara~\cite{mdadm}. En un arreglo heterogéneo, el miembro más lento condiciona el conjunto, porque una franja termina cuando termina su disco más lento.
+\subsection{Medición de E/S}
+\texttt{fio} genera cargas configurables~\cite{fio}. La E/S directa (\texttt{O\_DIRECT}) evita la caché de páginas, que de otro modo mide la RAM y no el disco. El ancho de banda secuencial (MiB/s) caracteriza transferencias grandes; las IOPS y la latencia de cola (p95) caracterizan accesos pequeños y aleatorios, dominados en un HDD por el tiempo de búsqueda.
+
+\section{Metodología}
+Enfoque cuantitativo, experimental y comparativo. Variable independiente: la configuración de almacenamiento (disco individual A, B y C; RAID~0; RAID~0 con un miembro USB; RAID~1; RAID~5; y RAID~1 y 5 degradados). Variables dependientes: MiB/s, IOPS, latencia p95, CPU (\%) y tiempo de reconstrucción. Variables controladas: tamaño de partición (40~GiB, al inicio de cada disco), sistema de archivos (ext4 sin inicialización diferida), tamaño de \emph{chunk} (512~KiB), parámetros de \texttt{fio} y versiones de software. Variables observadas: temperatura de cada disco y estado SMART. Hipótesis: H1, RAID~0 supera al disco individual en E/S secuencial; H2, RAID~1 no supera al individual en escritura, pero conserva los datos ante una falla; H3, RAID~5 conserva los datos ante una falla y penaliza la escritura aleatoria; H0, no hay diferencias. Para H2, que afirma una igualdad, se fijó un margen de equivalencia práctica de $\pm5$~\%: se considera respaldada si el IC~95~\% de la diferencia cae dentro de ese margen. El anteproyecto preveía un análisis solo descriptivo; como la dispersión resultó baja, se pasó a inferencia estadística.
+
+\section{Implementación}
+\subsection{Hardware}
+La plataforma, identificada desde el propio sistema operativo (\texttt{lscpu}, \texttt{lspci}, \texttt{dmidecode}, \texttt{ethtool}), se resume en la Tabla~\ref{tab:plataforma}. Debian~13 (kernel 6.12.117) se instaló en un HDD Hitachi de 4~TB, que también aloja el recurso Samba y queda fuera del RAID. Los discos de prueba, todos de 2,5'' reciclados, aparecen en la Tabla~\ref{tab:discos}.
+\begin{table}[t]
+\caption{Plataforma reutilizada}\label{tab:plataforma}
+\centering\small
+\resizebox{\columnwidth}{!}{\begin{tabular}{@{}ll@{}}\toprule
+Componente & Detalle\\\midrule
+CPU & AMD FX-6300, 6 núcleos, 1,4--3,5~GHz, L3 8~MiB\\
+Placa & ASUS M5A97 R2.0 (AMD 970 + SB950), BIOS 2603\\
+RAM & 16~GB DDR3 (2$\times$8~GB, Kingston + ADATA)\\
+Gráfica & NVIDIA GeForce GT 430 (GF108), solo para instalación\\
+SATA & Controlador SB950 en modo AHCI\\
+USB 3.0 & ASMedia ASM1042A\\
+Red & Realtek RTL8168, 1000~Mb/s full dúplex\\
+Fuente & Genérica de 350~W\\\bottomrule
+\end{tabular}}
+\end{table}
+\begin{table}[t]
+\caption{Discos de prueba (SMART al inicio)}\label{tab:discos}
+\centering\small
+\resizebox{\columnwidth}{!}{\begin{tabular}{@{}lllp{2.6cm}@{}}\toprule
+Id & Modelo & Interfaz & SMART (horas; hallazgos)\\\midrule
+A & Samsung HM160HI 160~GB & SATA 1,5~Gb/s & 6342~h; 28 sect. reasignados, 11 incorregibles\\
+B & Hitachi HTS545050 500~GB & SATA 3~Gb/s & 6686~h; sin sectores defectuosos\\
+C & Hitachi HTS543212 120~GB & USB 3.0$^{*}$ & 11268~h; 19 sect. pendientes, 563 reasignaciones, 203 errores ATA\\\bottomrule
+\end{tabular}}
+\\[2pt]{\footnotesize $^{*}$Driver UAS en disco~C y RAID~0 (A+C); \texttt{usb-storage} (UAS desactivado) en RAID~5.}
+\end{table}
+
+\textbf{Limitaciones del hardware reutilizado.} (1) La fuente solo tenía dos conectores SATA, por lo que el disco~C se conectó por USB~3.0. Esta limitación se convirtió en un factor experimental: RAID~0 con y sin el miembro USB. (2) La fuente no tiene conector EPS de 8 pines, así que la CPU se alimenta solo con el conector ATX12V de 4 pines. Es suficiente para la carga de un NAS, con una potencia estimada de la CPU en reposo de 13~W (sensor \texttt{fam15h\_power}) frente a un TDP de 95~W, pero desaconseja cargas sostenidas de CPU al 100~\%. (3) Por falta de conectores, los ventiladores del chasis no están conectados; la refrigeración depende de los de la CPU y la gráfica. Aun así, los discos se mantuvieron entre 28 y 36~°C en reposo, y la temperatura se registra en cada corrida. (4) Los cuatro discos reportan \emph{PASSED} en SMART pese a tener sectores reasignados o pendientes, lo que confirma que la autoevaluación global no basta para valorar discos reciclados. (5) No hubo SSD disponible, por lo que el sistema operativo comparte el disco de 4~TB con el recurso del NAS, pero no con los discos de prueba.
+\subsection{Software}
+El experimento está automatizado en scripts Bash (repositorio adjunto): inventario, preparación de discos identificados por \texttt{/dev/disk/by-id} con protección del disco del sistema, creación de cada escenario, banco de pruebas y fallo controlado. El análisis se hace en Python (pandas, SciPy, Matplotlib). Servicios: OpenSSH solo con clave pública (\texttt{PasswordAuthentication no}) y \texttt{sudo} restringido a un usuario; Samba~4.22 con el recurso \texttt{nas} en el disco de 4~TB, y Tailscale~1.104 como red privada para el acceso remoto. Desde un teléfono conectado por datos móviles 4G se estableció una conexión directa (\texttt{tailscale ping}, 56~ms) y se navegó el recurso Samba, sin abrir puertos en el enrutador. El servidor opera sin monitor: arranca en \texttt{multi-user.target} con la suspensión deshabilitada, y se verificó que tras un reinicio vuelve a estar disponible por SSH sin intervención.
+
+\section{Protocolo de experimentación}
+Por escenario se ejecutan cuatro cargas: secuencial de 1~MiB (iodepth 16) y aleatoria de 4~KiB (iodepth 32), en lectura y en escritura, con \texttt{direct=1}, \texttt{libaio}, archivo de 4~GiB, 5~s de calentamiento y 20~s de medición. Cada carga se repite 10 veces; el orden de las cargas dentro de cada escenario se aleatoriza en cada repetición (semilla fija, reproducible), y la caché se vacía antes de cada corrida. El archivo de 4~GiB es menor que la RAM, pero \texttt{direct=1} evita la caché de páginas, así que se mide el disco y no la memoria. La partición de 40~GiB acota el tiempo de sincronización y reconstrucción (unos 15~min por arreglo) y hace comparables los discos de distinto tamaño. Con $n=10$, la semiamplitud del IC~95~\% quedó por debajo del 2,7~\% de la media en todas las celdas de MiB/s e IOPS, precisión suficiente para distinguir efectos del 5~\%. Ningún arreglo se mide durante su sincronización: un bucle sobre \texttt{/proc/mdstat} espera a que termine. Para la falla se escriben 2~GiB de datos aleatorios, se calcula su SHA-256, se marca un miembro como fallido (\texttt{mdadm --fail}), se verifican las sumas, se mide el arreglo degradado y se cronometra la reconstrucción completa (sin bitmap), verificando de nuevo las sumas. La seguridad del experimento se garantiza porque solo se usan datos descartables, los discos se identifican por número de serie y el script aborta si apunta al disco del sistema.
+
+\textbf{Análisis.} Por grupo se calculan la media, la mediana, la desviación estándar, el mínimo, el máximo y el IC del 95~\% ($t$ de Student). Se verifica la normalidad con Shapiro-Wilk; si todos los grupos son normales se aplica ANOVA de una vía y, si no, Kruskal-Wallis. Cada escenario se compara con la línea base (disco A, presente en todos los arreglos) mediante Welch $t$~\cite{welch} y Mann-Whitney $U$, con corrección de Holm~\cite{holm} por familia (carga $\times$ métrica), y se reporta el tamaño del efecto (g de Hedges). Siete pares de interés (efecto USB, sano frente a degradado y arreglo frente a su miembro equivalente) se comparan además con Welch, Holm y el IC~95~\% de la diferencia. Para la integridad se usa \texttt{sha256sum}; para el estado de los discos, \texttt{smartctl}. Se eligió \texttt{fio} por ser el estándar de facto en la medición de E/S y emitir JSON trazable, y SciPy por implementar las pruebas de forma auditable.
+
+\section{Resultados}
+La Tabla~\ref{tab:resultados} resume las medias con su IC del 95~\% ($n=10$ por celda), y la Fig.~\ref{fig:mibs} las muestra por escenario. En las ocho métricas, Kruskal-Wallis rechazó H0 ($p<10^{-12}$). Como la dispersión entre repeticiones fue muy baja (coeficiente de variación $\le3,7$~\% en MiB/s e IOPS, y mediana de 3,6~\% en la latencia p95), casi toda diferencia resulta significativa y los valores de g son enormes; por eso se interpretan sobre todo la magnitud ($\Delta$~\%) y su IC. Con la aproximación asintótica de SciPy y $n=10$, el $p$ de Mann-Whitney no baja de $\approx10^{-3}$ tras Holm, valor que se repite en las tablas completas (\texttt{datos/estadistica.md}).
+
+\begin{table}[t]
+\caption{Media $\pm$ IC 95~\% por escenario ($n=10$)}\label{tab:resultados}
+\centering\footnotesize
+\resizebox{\columnwidth}{!}{\begin{tabular}{@{}lrrrrr@{}}\toprule
+ & \multicolumn{2}{c}{Secuencial (MiB/s)} & \multicolumn{2}{c}{Aleatoria 4~KiB (IOPS)} & p95 (ms)\\
+Escenario & Lectura & Escritura & Lectura & Escritura & lect. aleat.\\\midrule
+Disco A (base) & 62,2$\pm$0,2 & 62,43$\pm$0,03 & 109,0$\pm$0,6 & 161,9$\pm$1,0 & 730$\pm$15\\
+Disco B & 101,4$\pm$1,9 & 97,7$\pm$1,5 & 188,0$\pm$5,0 & 138,7$\pm$3,1 & 549$\pm$19\\
+Disco C (USB) & 51,5$\pm$0,1 & 50,6$\pm$0,1 & 183,9$\pm$1,9 & 189,1$\pm$1,8 & 497$\pm$11\\
+RAID~0 (A+B) & 123,0$\pm$0,4 & 124,9$\pm$0,3 & 226,5$\pm$2,1 & 325,3$\pm$3,3 & 540$\pm$7\\
+RAID~0 (A+C USB) & 102,6$\pm$1,0 & 102,3$\pm$0,2 & 229,2$\pm$2,9 & 333,1$\pm$6,3 & 515$\pm$13\\
+RAID~1 (A+B) & 69,7$\pm$0,9 & 62,2$\pm$0,1 & 238,0$\pm$2,5 & 151,0$\pm$3,5 & 561$\pm$19\\
+RAID~1 degradado & 101,2$\pm$2,7 & 100,3$\pm$1,1 & 188,3$\pm$1,3 & 154,8$\pm$3,9 & 535$\pm$10\\
+RAID~5 (A+B+C) & 102,7$\pm$1,2 & 102,8$\pm$0,5 & 303,5$\pm$3,4 & 127,7$\pm$0,7 & 231$\pm$13\\
+RAID~5 degradado & 102,6$\pm$0,5 & 102,3$\pm$0,3 & 152,5$\pm$1,1 & 93,9$\pm$0,3 & 307$\pm$4\\\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{mib_s.png}
+\caption{Ancho de banda (MiB/s) por carga y escenario; barras de error: IC 95~\%. En carga aleatoria de 4~KiB, 1~MiB/s $\approx$ 256 IOPS.}\label{fig:mibs}
+\end{figure*}
+
+\textbf{RAID~0 (H1).} Frente al disco A, RAID~0 aumentó la lectura secuencial un 97,7~\% y la escritura un 100,0~\% ($p_\text{Holm}<10^{-19}$, $g>100$), y las IOPS aleatorias un 101--108~\%, con una latencia p95 entre un 26 y un 62~\% menor. Se rechaza H0 y los datos respaldan H1. El valor obtenido (123~MiB/s) coincide con $2\times\min(62,101)$: el disco más lento marca el ritmo de cada franja. Con el miembro USB (A+C), el ancho de banda secuencial bajó un 17--18~\% respecto de A+B ($p_\text{Holm}<10^{-13}$), de nuevo $\approx2\times$ la velocidad de C (52~MiB/s). En carga aleatoria la diferencia fue de +1,2 y +2,4~\%, no significativa tras Holm ($p\ge0,055$): el USB penaliza la transferencia y no la búsqueda. Capacidad útil (\texttt{df}): 39,8~GB para un disco y para RAID~1, y 79,6~GB para RAID~0 y RAID~5.
+
+\textbf{RAID~1 (H2).} La escritura secuencial (62,2~MiB/s) difirió de la de A en $-0,3$~\% (IC~95~\%: $[-0,4;\,-0,2]$~\%). La diferencia es estadísticamente significativa ($p_\text{Holm}=4\cdot10^{-4}$), pero queda dentro del margen de equivalencia de $\pm5$~\%, y la latencia p95 no difirió ($p=0,92$): cada escritura espera al espejo más lento. Los datos respaldan H2. Las lecturas aleatorias sí mejoraron (+118~\%), porque md reparte las lecturas entre los dos espejos. Al fallar A, el arreglo degradado quedó solo con B y rindió como B: lectura secuencial $-0,2$~\% (IC $[-3,3;\,+2,8]$, $p=1,0$). Como el disco fallado era el más lento, la degradación eliminó el cuello de botella (+45~\% en lectura secuencial frente a RAID~1 sano); con una víctima rápida el resultado sería el opuesto.
+
+\textbf{RAID~5 (H3).} La escritura secuencial alcanzó 102,8~MiB/s, sin penalización, porque cada petición de 1~MiB ocupa exactamente una franja completa (2 discos de datos $\times$ 512~KiB) y la paridad se calcula sin leer. En escritura aleatoria de 4~KiB, en cambio, el ciclo de lectura-modificación-escritura redujo las IOPS un 21~\% frente a A, un 7,9~\% frente a B (IC $[-10,2;\,-5,7]$) y un 60,7~\% frente a RAID~0 (todas con $p_\text{Holm}<10^{-4}$). La CPU del proceso \texttt{fio} llegó al 4,5~\% en escritura secuencial, la más alta de la serie, pero no incluye el hilo \texttt{md0\_raid5} del kernel, que es el que calcula la paridad. La lectura aleatoria fue la mejor de todas (303 IOPS, +178~\%), porque las lecturas se reparten entre tres discos. En modo degradado, el ancho de banda secuencial no cambió ($\Delta\le0,5$~\%, $p\ge0,09$): los dos miembros restantes, B y C, siguen limitados por C. En cambio, las IOPS de lectura aleatoria cayeron un 49,7~\% y las de escritura un 26,5~\% ($p_\text{Holm}<10^{-15}$), porque cada bloque del disco ausente se reconstruye leyendo y aplicando XOR sobre los demás. Los datos respaldan H3.
+
+\textbf{Falla y reconstrucción.} En RAID~1 y RAID~5, los cuatro archivos de prueba conservaron su SHA-256 con el arreglo degradado y tras la reconstrucción. La resincronización de los 40~GiB tardó 664~s en RAID~1 (61,7~MiB/s, igual a la escritura secuencial de A, el disco reconstruido) y 847~s en RAID~5 (48,4~MiB/s, una cifra consistente con un límite impuesto por el miembro USB). Cada reconstrucción es una sola observación, sin IC.
+
+\subsection{Fuentes de error y amenazas a la validez}
+(1) \emph{Pseudorreplicación}: las 10 repeticiones se hacen sobre un mismo arreglo y un mismo archivo; el IC mide el ruido entre corridas, no la variabilidad de volver a crear el arreglo. (2) \emph{Orden fijo de escenarios}: solo se aleatorizó el orden de las cargas, y los escenarios corrieron en serie durante unas 11~h. El disco~C estuvo entre 32 y 41~°C en los escenarios anteriores y a 46--47~°C en RAID~5, así que la deriva térmica no está repartida entre escenarios. (3) \emph{Driver USB}: el puente del disco~C se bloqueaba con UAS bajo RAID~5, por lo que en ese escenario se usó \texttt{usb-storage}, mientras que el disco~C solo y RAID~0 (A+C) corrieron con UAS. (4) \emph{Distancia de búsqueda}: el archivo de 4~GiB abarca 4~GiB de cada disco individual, pero solo unos 2~GiB por miembro en RAID~0 y RAID~5, lo que reduce la distancia que recorre el cabezal y favorece sus IOPS aleatorias. Además, solo se mide la zona exterior del disco, la más rápida. (5) \emph{CPU}: se mide el proceso \texttt{fio}, sin los hilos \texttt{md} del kernel; \texttt{iostat} no se registró. (6) \emph{Salud de los discos}: A y C tienen sectores dañados, y ninguna autoprueba SMART larga llegó a completarse. (7) La víctima de la falla fue siempre el disco~A, el más lento. (8) La latencia p95 de lectura secuencial en RAID~5 fue idéntica en las 10 repeticiones (185,6~ms), porque \texttt{fio} informa los percentiles en los límites de su histograma. Esa varianza nula provoca un aviso de SciPy en la prueba de Welch, pero la conclusión coincide con la de Mann-Whitney. Los resultados son específicos de estos discos: con miembros homogéneos, el factor del miembro más lento desaparece.
+
+\section{Conclusiones}
+Con hardware reciclado se construyó un NAS funcional, accesible por Samba en local y remotamente por Tailscale, y se cuantificaron los compromisos de cada nivel RAID con un protocolo reproducible. (1) RAID~0 duplicó el rendimiento, pero no tolera fallas; sirve para datos temporales. (2) RAID~1 protege los datos y mejora la lectura aleatoria, aunque escribe al ritmo de su disco más lento y aprovecha solo la mitad de la capacidad. (3) RAID~5 ofreció el mejor equilibrio para un NAS doméstico: buen rendimiento secuencial y en lectura, dos tercios de la capacidad útil y tolerancia a una falla verificada, a costa de las escrituras aleatorias pequeñas y de un modo degradado lento. (4) En arreglos heterogéneos, el disco más lento determina el rendimiento: en RAID~0 y RAID~5 el ancho de banda secuencial se ajustó a (discos de datos)$\times$(velocidad del más lento), de modo que conviene fijarse en ese disco al elegir los miembros. (5) SMART \emph{PASSED} no garantiza la salud de un disco usado: los cuatro discos lo reportaron pese a tener sectores dañados. Aparte de eso, el puente USB fue el único componente inestable, y su falla desapareció al desactivar UAS. Como trabajo futuro se propone repetir el estudio con discos homogéneos y escenarios en orden aleatorio, evaluar RAID~10 y medir el rendimiento extremo a extremo a través de Samba.
+
+\begin{thebibliography}{9}
+\bibitem{patterson1988} D.~A. Patterson, G.~Gibson y R.~H. Katz, ``A case for redundant arrays of inexpensive disks (RAID),'' en \emph{Proc. ACM SIGMOD}, 1988, pp. 109--116.
+\bibitem{chen1994} P.~M. Chen \emph{et~al.}, ``RAID: High-performance, reliable secondary storage,'' \emph{ACM Comput. Surv.}, vol.~26, no.~2, pp. 145--185, 1994.
+\bibitem{mdadm} N.~Brown, ``mdadm: manage MD devices aka Linux Software RAID,'' página de manual, v4.4, 2024.
+\bibitem{fio} J.~Axboe, ``fio: Flexible I/O tester,'' documentación, v3.39. [En línea]. Disponible: \url{https://fio.readthedocs.io}
+\bibitem{welch} B.~L. Welch, ``The generalization of `Student's' problem when several different population variances are involved,'' \emph{Biometrika}, vol.~34, pp. 28--35, 1947.
+\bibitem{holm} S.~Holm, ``A simple sequentially rejective multiple test procedure,'' \emph{Scand. J. Statist.}, vol.~6, pp. 65--70, 1979.
+\end{thebibliography}
+\end{document}

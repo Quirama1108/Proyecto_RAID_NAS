@@ -1,0 +1,3 @@
+link1 6.0 Gbps
+link2 1.5 Gbps
+link3 3.0 Gbps

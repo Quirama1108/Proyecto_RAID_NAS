@@ -1,0 +1,10 @@
+Linux nas 6.12.117+deb13-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.117-1 (2026-11-12) x86_64 GNU/Linux
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+fio-3.39
+mdadm - v4.4 - 2024-11-07 - Debian 4.4-11+deb13u1
+CPU(s):                                   6
+CPU(s) factor de escala MHz:              53%
+CPU(s) del nodo NUMA 0:                   0-5
+               total       usado       libre  compartido   búf/caché  disponible
+Mem:            15Gi       476Mi        15Gi       4,4Mi       154Mi        15Gi
+Inter:         7,9Gi          0B       7,9Gi

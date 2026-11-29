@@ -1,0 +1,155 @@
+smartctl 7.4 2023-08-01 r5530 [x86_64-linux-6.12.117+deb13-amd64] (local build)
+Copyright (C) 2002-23, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF INFORMATION SECTION ===
+Model Family:     SAMSUNG SpinPoint M5
+Device Model:     SAMSUNG HM160HI
+Serial Number:    S18PJD8S405016
+LU WWN Device Id: 5 0f0000 083405016
+Firmware Version: HH100-15
+User Capacity:    160.041.885.696 bytes [160 GB]
+Sector Size:      512 bytes logical/physical
+Device is:        In smartctl database 7.3/5528
+ATA Version is:   ATA8-ACS, ATA/ATAPI-7 T13/1532D revision 0
+SATA Version is:  SATA 2.5, 1.5 Gb/s
+Local Time is:    Sun Nov 29 00:48:35 2026 -05
+SMART support is: Available - device has SMART capability.
+SMART support is: Enabled
+
+=== START OF READ SMART DATA SECTION ===
+SMART overall-health self-assessment test result: PASSED
+See vendor-specific Attribute list for marginal Attributes.
+
+General SMART Values:
+Offline data collection status:  (0x00)	Offline data collection activity
+					was never started.
+					Auto Offline Data Collection: Disabled.
+Self-test execution status:      (  25)	The self-test routine was aborted by
+					the host.
+Total time to complete Offline 
+data collection: 		(   56) seconds.
+Offline data collection
+capabilities: 			 (0x51) SMART execute Offline immediate.
+					No Auto Offline data collection support.
+					Suspend Offline collection upon new
+					command.
+					No Offline surface scan supported.
+					Self-test supported.
+					No Conveyance Self-test supported.
+					Selective Self-test supported.
+SMART capabilities:            (0x0003)	Saves SMART data before entering
+					power-saving mode.
+					Supports SMART auto save timer.
+Error logging capability:        (0x01)	Error logging supported.
+					General Purpose Logging supported.
+Short self-test routine 
+recommended polling time: 	 (   2) minutes.
+Extended self-test routine
+recommended polling time: 	 (  56) minutes.
+SCT capabilities: 	       (0x003f)	SCT Status supported.
+					SCT Error Recovery Control supported.
+					SCT Feature Control supported.
+					SCT Data Table supported.
+
+SMART Attributes Data Structure revision number: 16
+Vendor Specific SMART Attributes with Thresholds:
+ID# ATTRIBUTE_NAME          FLAG     VALUE WORST THRESH TYPE      UPDATED  WHEN_FAILED RAW_VALUE
+  1 Raw_Read_Error_Rate     0x000f   100   100   051    Pre-fail  Always       -       0
+  3 Spin_Up_Time            0x0007   252   252   025    Pre-fail  Always       -       2062
+  4 Start_Stop_Count        0x0032   092   092   000    Old_age   Always       -       8138
+  5 Reallocated_Sector_Ct   0x0033   097   097   010    Pre-fail  Always       -       28
+  7 Seek_Error_Rate         0x000f   252   252   051    Pre-fail  Always       -       0
+  8 Seek_Time_Performance   0x0025   252   252   015    Pre-fail  Offline      -       0
+  9 Power_On_Hours          0x0032   089   089   000    Old_age   Always       -       6342
+ 10 Spin_Retry_Count        0x0033   100   100   051    Pre-fail  Always       -       20
+ 11 Calibration_Retry_Count 0x0032   097   097   000    Old_age   Always       -       3271
+ 12 Power_Cycle_Count       0x0032   096   096   000    Old_age   Always       -       4734
+184 End-to-End_Error        0x0033   252   252   070    Pre-fail  Always       -       0
+187 Reported_Uncorrect      0x0032   100   100   000    Old_age   Always       -       11
+188 Command_Timeout         0x0032   100   100   000    Old_age   Always       -       5
+190 Airflow_Temperature_Cel 0x0022   069   034   040    Old_age   Always   In_the_past 31 (Min/Max 19/66)
+191 G-Sense_Error_Rate      0x0032   099   099   000    Old_age   Always       -       12281
+192 Power-Off_Retract_Count 0x0032   100   100   000    Old_age   Always       -       1411
+193 Load_Cycle_Count        0x0032   088   088   000    Old_age   Always       -       125149
+194 Temperature_Celsius     0x0022   064   034   000    Old_age   Always       -       31 (Min/Max 19/66)
+195 Hardware_ECC_Recovered  0x001a   100   100   000    Old_age   Always       -       0
+196 Reallocated_Event_Count 0x0032   252   252   000    Old_age   Always       -       0
+197 Current_Pending_Sector  0x0012   252   100   000    Old_age   Always       -       0
+198 Offline_Uncorrectable   0x0030   252   252   000    Old_age   Offline      -       0
+199 UDMA_CRC_Error_Count    0x0036   200   200   000    Old_age   Always       -       0
+200 Multi_Zone_Error_Rate   0x000a   100   100   000    Old_age   Always       -       5
+201 Soft_Read_Error_Rate    0x0032   252   252   000    Old_age   Always       -       0
+
+SMART Error Log Version: 1
+ATA Error Count: 8 (device log contains only the most recent five errors)
+	CR = Command Register [HEX]
+	FR = Features Register [HEX]
+	SC = Sector Count Register [HEX]
+	SN = Sector Number Register [HEX]
+	CL = Cylinder Low Register [HEX]
+	CH = Cylinder High Register [HEX]
+	DH = Device/Head Register [HEX]
+	DC = Device Command Register [HEX]
+	ER = Error register [HEX]
+	ST = Status register [HEX]
+Powered_Up_Time is measured from power on, and printed as
+DDd+hh:mm:SS.sss where DD=days, hh=hours, mm=minutes,
+SS=sec, and sss=millisec. It "wraps" after 49.710 days.
+
+Error 8 occurred at disk power-on lifetime: 3044 hours (126 days + 20 hours)
+  When the command that caused the error occurred, the device was in an unknown state.
+
+  After command completion occurred, registers were:
+  ER ST SC SN CL CH DH
+  -- -- -- -- -- -- --
+  04 51 01 00 00 00 e0  Error: ABRT at LBA = 0x00000000 = 0
+
+  Commands leading to the command that caused the error were:
+  CR FR SC SN CL CH DH DC   Powered_Up_Time  Command/Feature_Name
+  -- -- -- -- -- -- -- --  ----------------  --------------------
+  c4 03 01 00 00 00 e0 00      00:00:31.875  READ MULTIPLE
+
+Error 7 occurred at disk power-on lifetime: 3044 hours (126 days + 20 hours)
+  When the command that caused the error occurred, the device was in an unknown state.
+
+  After command completion occurred, registers were:
+  ER ST SC SN CL CH DH
+  -- -- -- -- -- -- --
+  00 51 01 00 00 00 e0  Error:  at LBA = 0x00000000 = 0
+
+  Commands leading to the command that caused the error were:
+  CR FR SC SN CL CH DH DC   Powered_Up_Time  Command/Feature_Name
+  -- -- -- -- -- -- -- --  ----------------  --------------------
+  c4 03 01 00 00 00 e0 00      00:00:31.812  READ MULTIPLE
+
+Error 6 occurred at disk power-on lifetime: 3044 hours (126 days + 20 hours)
+  When the command that caused the error occurred, the device was in an unknown state.
+
+  After command completion occurred, registers were:
+  ER ST SC SN CL CH DH
+  -- -- -- -- -- -- --
+  04 51 01 00 00 00 e0  Error: ABRT at LBA = 0x00000000 = 0
+
+  Commands leading to the command that caused the error were:
+  CR FR SC SN CL CH DH DC   Powered_Up_Time  Command/Feature_Name
+  -- -- -- -- -- -- -- --  ----------------  --------------------
+  c4 03 01 00 00 00 e0 00      00:00:31.812  READ MULTIPLE
+
+SMART Self-test log structure revision number 1
+Num  Test_Description    Status                  Remaining  LifeTime(hours)  LBA_of_first_error
+# 1  Short offline       Aborted by host               90%      6342         -
+
+SMART Selective self-test log data structure revision number 0
+Note: revision number not 1 implies that no selective self-test has ever been run
+ SPAN  MIN_LBA  MAX_LBA  CURRENT_TEST_STATUS
+    1        0        0  Aborted_by_host [90% left] (0-65535)
+    2        0        0  Not_testing
+    3        0        0  Not_testing
+    4        0        0  Not_testing
+    5        0        0  Not_testing
+Selective self-test flags (0x0):
+  After scanning selected spans, do NOT read-scan remainder of disk.
+If Selective self-test is pending on power-up, resume after 0 minute delay.
+
+The above only provides legacy SMART information - try 'smartctl -x' for more
+

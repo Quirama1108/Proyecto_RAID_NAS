@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAID por software</title>
+<style>
+@font-face { font-family: "Red Hat Display"; src: url("fuentes/RedHatDisplay-Variable.woff2") format("woff2"); font-weight: 300 900; }
+:root {
+  --negro: #000; --blanco: #fff; --morado: #662D91; --azul: #334999;
+  --gris: #A9A9B8; --tinta2: #4a4a55; --linea: #e4e4ea;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: #111; overflow: hidden; font-family: "Red Hat Display", system-ui, sans-serif; color: var(--negro); }
+#escenario { position: absolute; width: 1920px; height: 1080px; left: 50%; top: 50%; transform-origin: center; }
+.slide { position: absolute; inset: 0; background: var(--blanco); padding: 110px 140px 90px; display: none; flex-direction: column; }
+.slide.activa { display: flex; }
+.slide.oscura { background: var(--negro); color: var(--blanco); }
+.slide::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 14px; background: linear-gradient(90deg, var(--morado), var(--azul)); }
+.pie { position: absolute; left: 140px; right: 140px; bottom: 40px; display: flex; justify-content: space-between; font-size: 22px; color: var(--tinta2); font-weight: 400; }
+.oscura .pie { color: #9a9aa8; }
+.etq { font-size: 26px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--morado); margin-bottom: 18px; }
+.oscura .etq { color: #b58ad6; }
+h1 { font-size: 104px; font-weight: 800; line-height: 1.02; letter-spacing: -.02em; }
+h2 { font-size: 68px; font-weight: 800; line-height: 1.08; letter-spacing: -.01em; margin-bottom: 48px; }
+p, li { font-size: 34px; line-height: 1.45; font-weight: 400; }
+ul { padding-left: 1.1em; } li { margin-bottom: 14px; } li::marker { color: var(--morado); }
+b, strong { font-weight: 700; }
+.acento { color: var(--morado); } .oscura .acento { color: #b58ad6; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; flex: 1; }
+.cols3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+.tarjeta { border: 2px solid var(--linea); border-radius: 18px; padding: 36px 40px; }
+.tarjeta h3 { font-size: 40px; font-weight: 800; margin-bottom: 14px; }
+.tarjeta p { font-size: 28px; }
+.tarjeta .dato { font-size: 30px; font-weight: 700; color: var(--azul); margin-top: 18px; }
+table { border-collapse: collapse; width: 100%; font-size: 28px; }
+th { text-align: left; font-weight: 700; padding: 14px 18px; border-bottom: 3px solid var(--negro); }
+td { padding: 14px 18px; border-bottom: 1px solid var(--linea); }
+.num { font-variant-numeric: tabular-nums; }
+.pendiente { border: 3px dashed var(--morado); border-radius: 18px; padding: 40px; color: var(--morado); font-size: 32px; font-weight: 600; }
+.grande { font-size: 150px; font-weight: 800; line-height: 1; letter-spacing: -.03em; }
+code { font-family: Consolas, monospace; font-size: .9em; background: #f1eff6; padding: 2px 10px; border-radius: 6px; }
+.oscura code { background: #222; }
+
+/* Gráficas de barras (una serie; RAID resaltado en morado, discos solos en gris) */
+.grafica h4 { font-size: 30px; font-weight: 700; margin-bottom: 26px; }
+.fila { display: grid; grid-template-columns: 250px 1fr; align-items: center; gap: 20px; height: 66px; }
+.fila .nom { font-size: 26px; text-align: right; color: var(--tinta2); }
+.pista { position: relative; height: 100%; display: flex; align-items: center; border-left: 2px solid var(--negro); }
+.barra { height: 44px; border-radius: 0 4px 4px 0; background: var(--gris); cursor: default; }
+.barra.raid { background: var(--morado); }
+.barra:hover { outline: 3px solid var(--azul); outline-offset: 2px; }
+.val { font-size: 26px; font-weight: 700; margin-left: 14px; font-variant-numeric: tabular-nums; }
+.leyenda { display: flex; gap: 40px; font-size: 24px; color: var(--tinta2); margin-top: 26px; }
+.leyenda span::before { content: ""; display: inline-block; width: 22px; height: 22px; border-radius: 4px; margin-right: 10px; vertical-align: -3px; background: var(--gris); }
+.leyenda span.r::before { background: var(--morado); }
+.leyenda span.nota::before { display: none; }
+
+/* Diagrama de arquitectura */
+.diag { display: grid; grid-template-columns: 1fr 120px 1.5fr; align-items: center; gap: 0; }
+.caja { border: 3px solid var(--negro); border-radius: 16px; padding: 26px 30px; font-size: 28px; line-height: 1.35; }
+.caja.m { border-color: var(--morado); } .caja.a { border-color: var(--azul); }
+.caja b { display: block; font-size: 32px; margin-bottom: 6px; }
+.flecha { text-align: center; font-size: 60px; color: var(--morado); }
+.discos { display: flex; gap: 18px; margin-top: 18px; }
+.disco { flex: 1; border: 2px solid var(--morado); border-radius: 12px; padding: 14px; font-size: 22px; text-align: center; }
+
+#contador { position: fixed; right: 18px; bottom: 12px; color: #777; font: 14px system-ui; }
+</style>
+</head>
+<body>
+<div id="escenario">
+
+<!-- 1 Portada -->
+<section class="slide oscura">
+  <div style="margin-top:auto">
+    <div class="etq">Sistemas Operativos · Proyecto final</div>
+    <h1>RAID por software en Linux<br>con <span class="acento">hardware reutilizado</span></h1>
+    <p style="margin-top:50px;font-size:40px;font-weight:600">Sebastián Castañeda Quirama</p>
+    <p style="color:#9a9aa8">Facultad de Ingeniería · Universidad de Antioquia · Noviembre 2026</p>
+  </div>
+  <div style="flex:.6"></div>
+</section>
+
+<!-- 2 Pregunta -->
+<section class="slide">
+  <div class="etq">Pregunta de investigación</div>
+  <h2>¿Cómo cambian el rendimiento y la tolerancia a fallos de RAID 0, 1 y 5 con <code>mdadm</code> frente a un solo disco, usando discos reciclados y distintos entre sí?</h2>
+  <div class="cols3" style="margin-top:20px">
+    <div class="tarjeta"><h3><span class="acento">H1</span> RAID 0</h3><p>Supera al disco individual en lectura y escritura secuencial.</p></div>
+    <div class="tarjeta"><h3><span class="acento">H2</span> RAID 1</h3><p>No escribe más rápido, pero conserva los datos si falla un disco.</p></div>
+    <div class="tarjeta"><h3><span class="acento">H3</span> RAID 5</h3><p>Conserva los datos ante una falla y penaliza la escritura aleatoria.</p></div>
+  </div>
+  <p style="margin-top:40px;color:var(--tinta2)">H0: no hay diferencias entre configuraciones.</p>
+  <div class="pie"><span>Sebastián Castañeda Quirama · UdeA</span><span>2</span></div>
+</section>
+
+<!-- 3 Hardware -->
+<section class="slide">
+  <div class="etq">Hardware reutilizado</div>
+  <h2>Un PC viejo y tres discos de portátil</h2>
+  <div class="cols" style="grid-template-columns:1.35fr 1fr">
+    <table>
+      <tr><th>Rol</th><th>Disco</th><th>Interfaz</th></tr>
+      <tr><td>Sistema + NAS</td><td>Hitachi 4 TB</td><td>SATA 6 Gb/s</td></tr>
+      <tr><td><b>A</b> · línea base</td><td>Samsung 160 GB</td><td>SATA 1,5 Gb/s</td></tr>
+      <tr><td><b>B</b></td><td>Hitachi 500 GB</td><td>SATA 3 Gb/s</td></tr>
+      <tr><td><b>C</b></td><td>Hitachi 120 GB</td><td><b class="acento">USB 3.0</b></td></tr>
+    </table>
+    <div>
+      <p><b>AMD FX-6300</b>, 16 GB DDR3, Ethernet Gigabit, fuente genérica de 350 W.</p>
+      <ul style="margin-top:24px">
+        <li>La fuente solo tenía 2 conectores SATA → el disco C va por USB.</li>
+        <li>SMART dice <i>PASSED</i> en todos, pero A y C tienen sectores dañados.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="pie"><span>Sebastián Castañeda Quirama · UdeA</span><span>3</span></div>
+</section>
+
+<!-- 4 Arquitectura -->
+<section class="slide">
+  <div class="etq">Arquitectura</div>
+  <h2>El NAS: Debian 13 sin monitor</h2>
+  <div class="diag">
+    <div style="display:flex;flex-direction:column;gap:30px">
+      <div class="caja a"><b>PC Windows</b>Explorador de archivos → Samba<br>Terminal → SSH (solo clave)</div>
+      <div class="caja a"><b>Celular por 4G</b>Tailscale: sin abrir puertos<br>ping directo de 56 ms</div>
+    </div>
+    <div class="flecha">→</div>
+    <div class="caja"><b>Servidor Debian 13 · kernel 6.12</b>
+      Disco de 4 TB: sistema + recurso <code>\\nas</code><br>
+      <span class="acento"><b style="display:inline;font-size:28px">/dev/md0</b> (mdadm)</span> · solo para experimentar
+      <div class="discos"><div class="disco">A · 40 GiB</div><div class="disco">B · 40 GiB</div><div class="disco">C · 40 GiB (USB)</div></div>
+    </div>
+  </div>
+  <p style="margin-top:46px;color:var(--tinta2)">Misma partición de 40 GiB al inicio de cada disco → escenarios comparables.</p>
+  <div class="pie"><span>Sebastián Castañeda Quirama · UdeA</span><span>4</span></div>
+</section>
+
+<!-- 5 Niveles RAID -->
+<section class="slide">
+  <div class="etq">Marco teórico</div>
+  <h2>Tres formas de combinar discos</h2>
+  <div class="cols3">
+    <div class="tarjeta"><h3>RAID 0</h3><p>Reparte bloques entre los discos. Más velocidad, cero protección: si falla uno, se pierde todo.</p><div class="dato">2 discos → 80 GiB · tolera 0 fallas</div></div>
+    <div class="tarjeta"><h3>RAID 1</h3><p>Copia exacta en cada disco. Cada escritura se hace dos veces.</p><div class="dato">2 discos → 40 GiB · tolera 1 falla</div></div>
+    <div class="tarjeta"><h3>RAID 5</h3><p>Datos + paridad XOR repartida. Escribir poco obliga a leer, recalcular y reescribir.</p><div class="dato">3 discos → 80 GiB · tolera 1 falla</div></div>
+  </div>
+  <p style="margin-top:46px">En RAID con discos distintos, <b class="acento">el disco más lento marca el ritmo</b>: una franja termina cuando termina su miembro más lento.</p>
+  <div class="pie"><span>Sebastián Castañeda Quirama · UdeA</span><span>5</span></div>
+</section>
+
+<!-- 6 Diseño experimental -->
+<section class="slide">
+  <div class="etq">Diseño experimental</div>
+  <h2>Mismo protocolo en cada escenario</h2>
+  <div class="cols">
+    <ul>
+      <li><b>9 escenarios:</b> A, B, C solos · RAID 0 · RAID 0 con USB · RAID 1 y RAID 5, sanos y degradados</li>
+      <li><b>4 cargas <code>fio</code>:</b> secuencial 1 MiB y aleatoria 4 KiB, lectura y escritura</li>
+      <li><b>10 repeticiones</b> por carga, en orden aleatorio (semilla fija)</li>
+    </ul>
+    <ul>
+      <li><code>direct=1</code>: se mide el disco, no la RAM</li>
+      <li>Caché vaciada antes de cada corrida; 5 s de calentamiento + 20 s medidos</li>
+      <li>Nunca se mide mientras el RAID sincroniza</li>
+      <li>Temperatura de cada disco registrada en cada corrida</li>
+    </ul>
+  </div>
+  <p style="color:var(--tinta2)">Todo automatizado en scripts Bash: <code>scripts/00_ejecutar_todo.sh</code></p>
+  <div class="pie"><span>Sebastián Castañeda Quirama · UdeA</span><span>6</span></div>
+</section>
+
+<!-- 7 Estadística -->
+<section class="slide">
+  <div class="etq">Certeza estadística</div>
+  <h2>De 10 mediciones a una conclusión</h2>
+  <div class="cols3">
+    <div class="tarjeta"><h3>1 · Describir</h3><p>Media, mediana, desviación estándar e intervalo de confianza del 95 % (t de Student).</p></div>
+    <div class="tarjeta"><h3>2 · Comparar todos</h3><p>Shapiro-Wilk para normalidad → ANOVA o Kruskal-Wallis entre escenarios.</p></div>
+    <div class="tarjeta"><h3>3 · Contra la base</h3><p>Welch t y Mann-Whitney U frente al disco A, con corrección de Holm y tamaño del efecto g de Hedges.</p></div>
+  </div>
+  <p style="margin-top:46px">Implementado en Python (pandas + SciPy): <code>analisis/analizar.py</code></p>
+  <div class="pie"><span>Sebastián Castañeda Quirama · UdeA</span><span>7</span></div>
+</section>
+
+<!-- 8 Resultado secuencial -->
+<section class="slide">
+  <div class="etq">Resultados · E/S secuencial (1 MiB)</div>
+  <h2>RAID 0 duplica al disco A</h2>
+  <div class="cols">
+    <div class="grafica" data-titulo="Lectura (MiB/s, media de 10)" data-max="130"
+         data-filas="Disco A|62.2|0;Disco B|101.4|0;Disco C (USB)|51.5|0;RAID 0 (A+B)|123.0|1;RAID 0 (A+C)|102.6|1"></div>
+    <div class="grafica" data-titulo="Escritura (MiB/s, media de 10)" data-max="130"
+         data-filas="Disco A|62.4|0;Disco B|97.7|0;Disco C (USB)|50.6|0;RAID 0 (A+B)|124.9|1;RAID 0 (A+C)|102.3|1"></div>
+  </div>
+  <div class="leyenda"><span>Disco individual</span><span class="r">RAID</span><span class="nota" style="margin-left:auto">Desviación estándar &lt; 3 MiB/s en todos los grupos</span></div>
+  <div class="pie"><span>Sebastián Castañeda Quirama · UdeA</span><span>8</span></div>
+</section>
+
+<!-- 9 El más lento manda -->
+<section class="slide oscura">
+  <div class="etq">Hallazgo principal</div>
+  <h2>El disco más lento marca el ritmo</h2>
+  <div class="cols" style="align-items:center">
+    <div>
+      <p style="color:#9a9aa8">RAID 0 (A + B)</p>
+      <div class="grande">123 <span style="font-size:50px">MiB/s</span></div>
+      <p style="margin-top:14px">≈ 2 × disco A (62) = <b class="acento">124</b></p>
+      <p style="color:#9a9aa8">B solo da 101, pero espera a A.</p>
+    </div>
+    <div>
+      <p style="color:#9a9aa8">RAID 0 (A + C por USB)</p>
+      <div class="grande">103 <span style="font-size:50px">MiB/s</span></div>
+      <p style="margin-top:14px">≈ 2 × disco C (52) = <b class="acento">103</b></p>
+      <p style="color:#9a9aa8">El USB frena el arreglo un 17 %.</p>
+    </div>
+  </div>
+  <p>Velocidad de RAID 0 ≈ <b>n × velocidad del miembro más lento</b>, no la suma de velocidades.</p>
+  <div class="pie"><span>Sebastián Castañeda Quirama · UdeA</span><span>9</span></div>
+</section>
+
+<!-- 10 Aleatorio -->
+<section class="slide">
+  <div class="etq">Resultados · E/S aleatoria (4 KiB)</div>
+  <h2>En acceso aleatorio, RAID 0 reparte la búsqueda</h2>
+  <div class="cols">
+    <div class="grafica" data-titulo="Lectura aleatoria (IOPS)" data-max="350"
+         data-filas="Disco A|109|0;Disco B|188|0;Disco C (USB)|184|0;RAID 0 (A+B)|227|1;RAID 0 (A+C)|229|1"></div>
+    <div class="grafica" data-titulo="Escritura aleatoria (IOPS)" data-max="350"
+         data-filas="Disco A|162|0;Disco B|139|0;Disco C (USB)|189|0;RAID 0 (A+B)|325|1;RAID 0 (A+C)|333|1"></div>
+  </div>
+  <p style="color:var(--tinta2)">Aquí el USB no penaliza: domina el movimiento del cabezal (~5 ms), no la interfaz.</p>
+  <div class="pie"><span>Sebastián Castañeda Quirama · UdeA</span><span>10</span></div>
+</section>
+
+<!-- 11 RAID 1 y 5 (pendiente) -->
+<section class="slide">
+  <div class="etq">Resultados · Redundancia</div>
+  <h2>RAID 1 y RAID 5: sano frente a degradado</h2>
+  <table class="num">
+    <tr><th>Escenario</th><th>Lect. sec. (MiB/s)</th><th>Escr. sec. (MiB/s)</th><th>Lect. aleat. (IOPS)</th><th>Escr. aleat. (IOPS)</th></tr>
+    <tr><td>Disco A (base)</td><td>62</td><td>62</td><td>109</td><td>162</td></tr>
+    <tr><td><b>RAID 1</b> (A+B)</td><td>70</td><td>62</td><td>238</td><td>151</td></tr>
+    <tr><td>RAID 1 degradado</td><td>101</td><td>100</td><td>188</td><td>155</td></tr>
+    <tr><td><b>RAID 5</b> (A+B+C)</td><td>103</td><td>103</td><td><b class="acento">303</b></td><td>128</td></tr>
+    <tr><td>RAID 5 degradado</td><td>103</td><td>102</td><td>153</td><td><b class="acento">94</b></td></tr>
+  </table>
+  <p style="margin-top:36px;font-size:30px;color:var(--tinta2)">RAID 1 escribe al ritmo de A; al fallar A, queda solo B y <b>va más rápido</b>. RAID 5 no penaliza la escritura secuencial (1 MiB = una franja completa), pero sí la aleatoria (−21 %), y degradado pierde la mitad de la lectura aleatoria.</p>
+  <div class="pie"><span>Sebastián Castañeda Quirama · UdeA</span><span>11</span></div>
+</section>
+
+<!-- 12 Falla simulada (pendiente) -->
+<section class="slide">
+  <div class="etq">Tolerancia a fallos</div>
+  <h2>Falla de un disco: ¿se pierden datos?</h2>
+  <div class="cols">
+    <ul>
+      <li>Se escriben 2 GiB aleatorios y se calcula su SHA-256</li>
+      <li><code>mdadm --fail</code> sobre el disco A</li>
+      <li>Se verifican las sumas con el arreglo degradado</li>
+      <li>Se reconstruye y se cronometra; se verifica de nuevo</li>
+    </ul>
+    <div class="cols" style="gap:40px;align-content:start">
+      <div class="tarjeta"><h3>RAID 1</h3><p>SHA-256: <b class="acento">4/4 iguales</b> degradado y reconstruido</p><div class="dato">664 s · 62 MiB/s</div></div>
+      <div class="tarjeta"><h3>RAID 5</h3><p>SHA-256: <b class="acento">4/4 iguales</b> degradado y reconstruido</p><div class="dato">847 s · 48 MiB/s</div></div>
+      <p style="grid-column:1/-1;font-size:28px;color:var(--tinta2)">Reconstrucción de 40 GiB: RAID 1 limitado por la escritura de A; RAID 5 por la lectura del disco USB.</p>
+    </div>
+  </div>
+  <div class="pie"><span>Sebastián Castañeda Quirama · UdeA</span><span>12</span></div>
+</section>
+
+<!-- 13 Demo -->
+<section class="slide oscura">
+  <div class="etq">Demostración en vivo</div>
+  <h2>El NAS funcionando</h2>
+  <ul>
+    <li>Abrir <code>\\192.168.1.11\nas</code> desde Windows y copiar un archivo</li>
+    <li>Conectarse por SSH (solo clave) y mostrar <code>cat /proc/mdstat</code></li>
+    <li>Fallar un disco del RAID 5 con <code>mdadm --fail</code> → los archivos siguen abriendo</li>
+    <li>Volver a añadirlo y ver la reconstrucción en tiempo real</li>
+  </ul>
+  <div class="pie"><span>Sebastián Castañeda Quirama · UdeA</span><span>13</span></div>
+</section>
+
+<!-- 14 Limitaciones -->
+<section class="slide">
+  <div class="etq">Fuentes de error</div>
+  <h2>Lo que puede sesgar los resultados</h2>
+  <div class="cols">
+    <ul>
+      <li><b>Discos heterogéneos</b> y con sectores dañados (A y C)</li>
+      <li><b>Disco C por USB</b>, por falta de conectores en la fuente</li>
+      <li>Sin SSD: el sistema comparte disco con el NAS (no con las pruebas)</li>
+    </ul>
+    <ul>
+      <li><b>Controlado:</b> caché (<code>direct=1</code> + vaciado), orden aleatorio, sin medir durante la sincronización</li>
+      <li><b>Observado:</b> temperatura de cada disco en cada corrida</li>
+    </ul>
+  </div>
+  <div class="pie"><span>Sebastián Castañeda Quirama · UdeA</span><span>14</span></div>
+</section>
+
+<!-- 15 Conclusiones -->
+<section class="slide">
+  <div class="etq">Conclusiones</div>
+  <h2>Qué aprendimos</h2>
+  <ul>
+    <li><b class="acento">H1 se cumple:</b> RAID 0 duplica la velocidad secuencial del disco A y las IOPS aleatorias.</li>
+    <li>Con discos distintos, el arreglo rinde según su <b>miembro más lento</b>.</li>
+    <li>Un disco reciclado por USB sirve, pero frena el RAID en transferencias grandes.</li>
+    <li><b class="acento">H2 se cumple:</b> RAID 1 escribe igual que su disco más lento, pero no perdió datos.</li>
+    <li><b class="acento">H3 se cumple:</b> RAID 5 no perdió datos y penaliza la escritura aleatoria (−21 %; −42 % degradado).</li>
+    <li>Para un NAS casero, <b>RAID 5</b> da el mejor equilibrio: velocidad, ⅔ de capacidad y tolerancia a una falla.</li>
+  </ul>
+  <div class="pie"><span>Sebastián Castañeda Quirama · UdeA</span><span>15</span></div>
+</section>
+
+<!-- 16 Cierre -->
+<section class="slide oscura">
+  <div style="margin-top:auto;margin-bottom:auto">
+    <h1>Gracias</h1>
+    <p style="margin-top:30px;font-size:40px">¿Preguntas?</p>
+    <p style="margin-top:60px;color:#9a9aa8">Sebastián Castañeda Quirama · Sistemas Operativos · UdeA</p>
+  </div>
+</section>
+
+</div>
+<div id="contador"></div>
+<script>
+// Gráficas: data-filas = "nombre|valor|esRaid;..."
+document.querySelectorAll('.grafica').forEach(g => {
+  const max = +g.dataset.max;
+  g.innerHTML = '<h4>' + g.dataset.titulo + '</h4>' + g.dataset.filas.split(';').map(f => {
+    const [n, v, r] = f.split('|');
+    return `<div class="fila"><div class="nom">${n}</div><div class="pista">` +
+      `<div class="barra${r === '1' ? ' raid' : ''}" style="width:${(v / max * 85).toFixed(1)}%" title="${n}: ${v}"></div>` +
+      `<span class="val">${v.replace('.', ',')}</span></div></div>`;
+  }).join('');
+});
+
+const slides = [...document.querySelectorAll('.slide')];
+const esc = document.getElementById('escenario');
+let i = Math.min(Math.max((parseInt(location.hash.slice(1)) || 1) - 1, 0), slides.length - 1);
+function mostrar() {
+  slides.forEach((s, k) => s.classList.toggle('activa', k === i));
+  document.getElementById('contador').textContent = (i + 1) + ' / ' + slides.length;
+  history.replaceState(null, '', '#' + (i + 1));
+}
+function escalar() {
+  const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+  esc.style.transform = `translate(-50%, -50%) scale(${k})`;
+}
+addEventListener('keydown', e => {
+  if (['ArrowRight', 'PageDown', ' '].includes(e.key)) i = Math.min(i + 1, slides.length - 1);
+  else if (['ArrowLeft', 'PageUp'].includes(e.key)) i = Math.max(i - 1, 0);
+  else if (e.key === 'f') document.documentElement.requestFullscreen?.();
+  else return;
+  e.preventDefault(); mostrar();
+});
+addEventListener('click', e => { if (!e.target.closest('a')) { i = Math.min(i + 1, slides.length - 1); mostrar(); } });
+addEventListener('resize', escalar);
+escalar(); mostrar();
+</script>
+</body>
+</html>

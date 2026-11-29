@@ -1,0 +1,12 @@
+NAME     SIZE TYPE FSTYPE            MODEL                   TRAN   SERIAL               ROTA
+sda      3,6T disk                   Hitachi HDS5C4040ALE630 sata   PL1321LAG2HM6H          1
+├─sda1   976M part vfat                                                                     1
+├─sda2   3,6T part ext4                                                                     1
+└─sda3   7,9G part swap                                                                     1
+sdb    149,1G disk                   SAMSUNG HM160HI         sata   S18PJD8S405016          1
+└─sdb1    40G part linux_raid_member                                                        1
+sdc    465,8G disk                   Hitachi HTS545050A7E380 sata   TE85113Q0MMZVR          1
+└─sdc1    40G part linux_raid_member                                                        1
+sdd    111,8G disk                   Hitachi HTS543212L9A300 usb    081002FB0B00LGCL5ZAA    1
+└─sdd1    40G part                                                                          1
+sde        0B disk                   Storage Device          usb    125D20140310            0
