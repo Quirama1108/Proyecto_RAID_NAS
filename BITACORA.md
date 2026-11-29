@@ -4,7 +4,9 @@ Anteproyecto: `Anteproyecto_RAID_NAS_Linux.docx.pdf` (Sistemas Operativos, UdeA,
 
 ## Estado actual (actualizar en cada sesión)
 
-**Fase:** Fase A (inventario y diagnóstico) — servidor listo y administrable por SSH, 3 discos de portátil conectados.
+**Fase:** experimento terminado, informe y presentación listos (29-nov). NAS preparado para la demo: RAID 5 persistente en `/srv/raid5`, compartido como `\\192.168.1.11\raid5` (`scripts/07_demo.sh`, guion en `DEMO.md`). Repositorio: https://github.com/Quirama1108/Proyecto_RAID_NAS
+
+> Las listas de abajo son el plan original (28-nov); lo realmente hecho está en el **Registro de sesiones**.
 
 Acceso: `ssh nas` desde el PC principal (quirama@192.168.1.11, solo clave, sudo sin contraseña).
 
@@ -145,6 +147,16 @@ Cada uno cambia **una sola variable**:
 - [ ] Contrastar las hipótesis H1, H2, H3 y H0; limitaciones (discos heterogéneos, USB, sectores dañados, sin SSD).
 
 ## Registro de sesiones
+
+### 2026-11-29 (tarde) — resultados, informe y demo
+- **Incidentes de la corrida:** (1) 02:40, RAID 1 falló al crearse: `--chunk` no se admite en nivel 1 → corregido en `03_escenario.sh`. (2) RAID 5: el puente USB del disco C (Initio 13fd:5917) se colgaba con UAS → UAS desactivado (`usb-storage quirks=13fd:5917:u`). (3) `mdadm --wait` salía antes de que arrancara la recuperación de RAID 5 → bucle sobre `/proc/mdstat`. Intentos fallidos guardados en el NAS en `~/proyecto/datos/descartado/`.
+- **Experimento completo** (FIN 12:14): 9 escenarios × 4 cargas × 10 repeticiones. Fallo controlado: integridad SHA-256 4/4 en RAID 1 y RAID 5; reconstrucción de 40 GiB en 664 s (RAID 1) y 847 s (RAID 5).
+- Hallazgos: en RAID 0 y 5 el secuencial ≈ (discos de datos) × (miembro más lento); RAID 5 −21 % de IOPS en escritura aleatoria y −50 % en lectura aleatoria degradado; RAID 1 degradado más rápido porque la víctima (A) era el disco lento.
+- Análisis (`analisis/analizar.py`): IC 95 %, Kruskal-Wallis/ANOVA, Welch y Mann-Whitney con Holm, g de Hedges, 7 pares con IC de la diferencia, equivalencia ±5 % para H2.
+- Revisión contra el enunciado y el anteproyecto (agente revisor): se corrigieron cifras, se añadieron fuentes de error, la diapositiva de evidencia estadística y la justificación de los cambios de diseño. Informe IEEE: 4 páginas (MiKTeX local).
+- **Samba** (`scripts/06_samba.ps1`, 1 GiB × 5): bajada 11,26 ± 0,11 MiB/s, subida 10,9 ± 1,2 MiB/s = 94 % de un enlace de 100 Mb/s. El cable casero del PC negocia 100 Mb/s; por Wi-Fi fue peor (2,8/4,5 MiB/s). Trampa: con Wi-Fi y cable a la vez, la sesión SMB quedó pegada al Wi-Fi.
+- **Demo preparada** (`scripts/07_demo.sh`): quirk USB persistente en `/etc/modprobe.d/` (y en initramfs), RAID 5 en `mdadm.conf` y `fstab` (`nofail`), recurso Samba `[raid5]` con archivos de muestra y `sha256.txt`. Trampa: `systemctl reload smbd` no bastó; hizo falta `smbcontrol all reload-config`.
+- Repositorio publicado en GitHub (público).
 
 ### 2026-11-29
 - Debian 13 se instaló en **todo el disco de 4 TB** (EFI + ext4 `/` + swap), no en los 100 GB libres. La partición NTFS se perdió, pero **el respaldo está en `S:\Respaldo_D_4TB`**.

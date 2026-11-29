@@ -293,9 +293,9 @@ code { font-family: Consolas, monospace; font-size: .9em; background: #f1eff6; p
   <div class="etq">Demostración en vivo</div>
   <h2>El NAS funcionando</h2>
   <ul>
-    <li>Abrir <code>\\192.168.1.11\nas</code> desde Windows y copiar un archivo</li>
-    <li>Conectarse por SSH (solo clave) y mostrar <code>cat /proc/mdstat</code></li>
-    <li>Fallar un disco del RAID 5 con <code>mdadm --fail</code> → los archivos siguen abriendo</li>
+    <li>Abrir <code>\\192.168.1.11\raid5</code> desde Windows: archivos sobre el RAID 5</li>
+    <li>Conectarse por SSH (solo clave) y mostrar <code>cat /proc/mdstat</code> → <code>[UUU]</code></li>
+    <li>Fallar el disco A con <code>mdadm --fail</code> → los archivos siguen abriendo y <code>sha256sum -c</code> coincide</li>
     <li>Volver a añadirlo y ver la reconstrucción en tiempo real</li>
   </ul>
   <div class="pie"><span>Sebastián Castañeda Quirama · UdeA</span><span>13</span></div>
