@@ -1,5 +1,7 @@
 # Guion de la demo en vivo (≈6 min)
 
+> Demo desde la universidad (NAS en casa, por Tailscale): ver `Guia_demo_universidad.docx`.
+
 Objetivo: mostrar el NAS funcionando y que **RAID 5 sigue sirviendo los archivos con un disco fallado**.
 
 ## Antes de la clase (en casa, 20 min antes de salir)
