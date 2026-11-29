@@ -76,7 +76,7 @@ code { font-family: Consolas, monospace; font-size: .9em; background: #f1eff6; p
   <div style="margin-top:auto">
     <div class="etq">Sistemas Operativos · Proyecto final</div>
     <h1>RAID por software en Linux<br>con <span class="acento">hardware reutilizado</span></h1>
-    <p style="margin-top:50px;font-size:40px;font-weight:600">Sebastián Castañeda Quirama</p>
+    <p style="margin-top:50px;font-size:40px;font-weight:600">Sebastián Castañeda Quirama <span style="font-weight:400;color:#9a9aa8;font-size:30px">· proyecto individual</span></p>
     <p style="color:#9a9aa8">Facultad de Ingeniería · Universidad de Antioquia · Noviembre 2026</p>
   </div>
   <div style="flex:.6"></div>
@@ -271,6 +271,23 @@ code { font-family: Consolas, monospace; font-size: .9em; background: #f1eff6; p
   <div class="pie"><span>Sebastián Castañeda Quirama · UdeA</span><span>12</span></div>
 </section>
 
+<!-- Evidencia estadística -->
+<section class="slide">
+  <div class="etq">Certeza estadística · evidencia</div>
+  <h2>Las diferencias no son ruido</h2>
+  <table class="num">
+    <tr><th>Comparación</th><th>Carga</th><th>Δ %</th><th>IC 95 % de Δ</th><th>p (Holm)</th><th>g</th></tr>
+    <tr><td>RAID 0 vs disco A</td><td>Lect. secuencial</td><td><b>+97,7</b></td><td>[+97,0; +98,4]</td><td>&lt; 10⁻²⁴</td><td>131</td></tr>
+    <tr><td>RAID 0 vs disco A</td><td>Escr. secuencial</td><td><b>+100,0</b></td><td>[+99,5; +100,5]</td><td>&lt; 10⁻¹⁹</td><td>203</td></tr>
+    <tr><td>RAID 1 vs disco A</td><td>Escr. secuencial</td><td><b>−0,3</b></td><td>[−0,4; −0,2]</td><td>4·10⁻⁴</td><td>−2,4</td></tr>
+    <tr><td>RAID 5 vs disco A</td><td>Escr. aleatoria</td><td><b>−21,1</b></td><td>[−21,8; −20,4]</td><td>&lt; 10⁻¹⁹</td><td>−27</td></tr>
+    <tr><td>RAID 5 degradado vs sano</td><td>Lect. aleatoria</td><td><b>−49,7</b></td><td>[−50,9; −48,6]</td><td>&lt; 10⁻¹⁵</td><td>−41</td></tr>
+    <tr><td>RAID 0 con USB vs sin USB</td><td>Lect. secuencial</td><td><b>−16,6</b></td><td>[−17,4; −15,8]</td><td>&lt; 10⁻¹³</td><td>−19</td></tr>
+  </table>
+  <p style="margin-top:30px;font-size:28px;color:var(--tinta2)">n = 10 por grupo; Welch t con corrección de Holm. H2 usa un margen de equivalencia de ±5 %: el IC de RAID 1 (−0,4 a −0,2 %) cae dentro → <b>escribe igual que A</b>.</p>
+  <div class="pie"><span>Sebastián Castañeda Quirama · UdeA</span><span>13</span></div>
+</section>
+
 <!-- 13 Demo -->
 <section class="slide oscura">
   <div class="etq">Demostración en vivo</div>
@@ -291,12 +308,14 @@ code { font-family: Consolas, monospace; font-size: .9em; background: #f1eff6; p
   <div class="cols">
     <ul>
       <li><b>Discos heterogéneos</b> y con sectores dañados (A y C)</li>
-      <li><b>Disco C por USB</b>, por falta de conectores en la fuente</li>
-      <li>Sin SSD: el sistema comparte disco con el NAS (no con las pruebas)</li>
+      <li><b>Disco C por USB</b>; en RAID 5 sin UAS (el puente se bloqueaba)</li>
+      <li><b>Escenarios en orden fijo</b> durante ~11 h: el disco C pasó de 32–41 °C a 47 °C</li>
+      <li>Las 10 repeticiones usan <b>el mismo arreglo</b> (no se recrea)</li>
     </ul>
     <ul>
-      <li><b>Controlado:</b> caché (<code>direct=1</code> + vaciado), orden aleatorio, sin medir durante la sincronización</li>
-      <li><b>Observado:</b> temperatura de cada disco en cada corrida</li>
+      <li>En RAID 0/5 el cabezal recorre menos distancia → <b>favorece sus IOPS</b></li>
+      <li>La CPU medida es la de <code>fio</code>, no la del hilo de paridad</li>
+      <li><b>Controlado:</b> caché (<code>direct=1</code> + vaciado), orden aleatorio de cargas, sin medir durante la sincronización</li>
     </ul>
   </div>
   <div class="pie"><span>Sebastián Castañeda Quirama · UdeA</span><span>14</span></div>
@@ -341,6 +360,8 @@ document.querySelectorAll('.grafica').forEach(g => {
 });
 
 const slides = [...document.querySelectorAll('.slide')];
+// Numeración automática del pie (así insertar diapositivas no desordena los números)
+slides.forEach((s, k) => { const n = s.querySelector('.pie span:last-child'); if (n) n.textContent = k + 1; });
 const esc = document.getElementById('escenario');
 let i = Math.min(Math.max((parseInt(location.hash.slice(1)) || 1) - 1, 0), slides.length - 1);
 function mostrar() {

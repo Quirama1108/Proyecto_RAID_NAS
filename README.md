@@ -51,3 +51,4 @@ Media, mediana, DE, mín/máx e IC 95 % (t de Student); Shapiro-Wilk → ANOVA o
 ## Servicios NAS
 - SSH solo con clave pública; `PasswordAuthentication no`.
 - Samba: recurso `\\<ip>\nas` → `/srv/nas` en el disco de 4 TB (fuera del RAID experimental).
+- Velocidad de Samba desde Windows (guardar antes las credenciales del recurso): `powershell -File scripts\06_samba.ps1 -N 5 -MiB 1024` → `datos/samba/samba.csv`. Comprobar que el cliente usa el enlace esperado (con Wi-Fi y cable a la vez, la sesión SMB puede quedar en el Wi-Fi).
